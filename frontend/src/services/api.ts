@@ -15,6 +15,17 @@ import type {
 
 const BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
+export const isBackendConfigured = Boolean(BASE);
+
+export class BackendUnavailableError extends Error {
+  constructor(
+    message = "Hosted frontend preview — start the FastAPI + YOLO11 backend and set VITE_API_BASE_URL to enable live streams and analytics."
+  ) {
+    super(message);
+    this.name = "BackendUnavailableError";
+  }
+}
+
 export function apiUrl(path: string): string {
   return `${BASE}${path}`;
 }
@@ -28,6 +39,13 @@ export function wsUrl(path: string): string {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!isBackendConfigured && typeof window !== "undefined") {
+    const isLocal =
+      window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+    if (!isLocal) {
+      throw new BackendUnavailableError();
+    }
+  }
   const headers = new Headers(init?.headers);
   if (init?.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
@@ -45,6 +63,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(detail);
   }
   if (res.status === 204) return undefined as T;
+  const contentType = res.headers.get("content-type") || "";
+  if (!contentType.includes("application/json")) {
+    throw new BackendUnavailableError();
+  }
   return res.json() as Promise<T>;
 }
 

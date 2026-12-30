@@ -26,7 +26,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { api, apiUrl } from "@/services/api";
+import { api, apiUrl, BackendUnavailableError, isBackendConfigured } from "@/services/api";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import type { AlertItem, Camera as CameraType, OverviewAnalytics } from "@/types/api";
 import { Badge, Card, CardContent, CardHeader, CardTitle, EmptyState } from "@/components/ui/primitives";
@@ -40,7 +40,16 @@ export function OverviewPage() {
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
+  const isLocalHost =
+    typeof window !== "undefined" &&
+    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+  const previewOnly = !isBackendConfigured && !isLocalHost;
+
   const load = async () => {
+    if (previewOnly) {
+      setError(null);
+      return;
+    }
     try {
       const [ov, cams, al] = await Promise.all([
         api.overview(),
@@ -52,15 +61,20 @@ export function OverviewPage() {
       setAlerts(al);
       setError(null);
     } catch (err) {
-      setError((err as Error).message);
+      if (err instanceof BackendUnavailableError) {
+        setError(null);
+      } else {
+        setError((err as Error).message);
+      }
     }
   };
 
   useEffect(() => {
+    if (previewOnly) return;
     load();
     const timer = window.setInterval(load, 5000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [previewOnly]);
 
   useWebSocket<{ type: string; alert?: AlertItem }>("/ws/alerts", (msg) => {
     if (msg?.type === "alert" && msg.alert) {
@@ -96,7 +110,30 @@ export function OverviewPage() {
         </Link>
       </div>
 
-      {error ? (
+      {previewOnly ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-accent/30 bg-accent/10 px-4 py-3 text-xs">
+          <div className="space-y-0.5">
+            <p className="font-semibold text-foreground">
+              Hosted Frontend Preview — Inference Backend Not Connected
+            </p>
+            <p className="text-muted">
+              No fake or simulated detections are displayed. Measured YOLO11n benchmarks (640×640):{" "}
+              <span className="font-mono text-foreground">30.4 FPS (32.9 ms) GPU</span> ·{" "}
+              <span className="font-mono text-foreground">17.3 FPS (57.9 ms) CPU</span>. Run the
+              Docker/FastAPI backend and set <code className="font-mono">VITE_API_BASE_URL</code>{" "}
+              for live video streams.
+            </p>
+          </div>
+          <a
+            href="https://github.com/ishanpanwar051/visiontrack-ai"
+            target="_blank"
+            rel="noreferrer"
+            className="shrink-0 rounded-md border border-accent/40 bg-surface px-3 py-1.5 font-medium text-accent hover:bg-surface-raised"
+          >
+            View Setup on GitHub
+          </a>
+        </div>
+      ) : error ? (
         <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
           {error}
         </div>

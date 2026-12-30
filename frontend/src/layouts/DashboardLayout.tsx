@@ -17,7 +17,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { api } from "@/services/api";
+import { api, isBackendConfigured } from "@/services/api";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { cn } from "@/lib/utils";
 import type { AlertItem, HealthInfo } from "@/types/api";
@@ -54,6 +54,13 @@ export function DashboardLayout() {
   );
 
   useEffect(() => {
+    const isLocal =
+      typeof window !== "undefined" &&
+      (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+    if (!isBackendConfigured && !isLocal) {
+      setHealth(null);
+      return;
+    }
     let alive = true;
     const load = async () => {
       try {
@@ -166,7 +173,12 @@ export function DashboardLayout() {
               <Menu className="h-5 w-5" />
             </button>
             <span className="text-xs font-mono text-muted">
-              {health?.model_loaded
+              {!isBackendConfigured &&
+              typeof window !== "undefined" &&
+              window.location.hostname !== "localhost" &&
+              window.location.hostname !== "127.0.0.1"
+                ? "Hosted Frontend Preview · YOLO11 backend runs locally / Docker"
+                : health?.model_loaded
                 ? `${health.model_name} ready`
                 : health?.model_error
                 ? "Model load error"
@@ -174,12 +186,21 @@ export function DashboardLayout() {
             </span>
           </div>
           <div className="flex items-center gap-2.5">
-            <Badge variant={health?.status === "ok" ? "healthy" : "danger"}>
-              API {health?.status === "ok" ? "ONLINE" : "OFFLINE"}
-            </Badge>
-            <Badge variant={wsConnected ? "accent" : "warning"}>
-              WS {wsConnected ? "LIVE" : "RETRY"}
-            </Badge>
+            {!isBackendConfigured &&
+            typeof window !== "undefined" &&
+            window.location.hostname !== "localhost" &&
+            window.location.hostname !== "127.0.0.1" ? (
+              <Badge variant="accent">PREVIEW MODE</Badge>
+            ) : (
+              <>
+                <Badge variant={health?.status === "ok" ? "healthy" : "danger"}>
+                  API {health?.status === "ok" ? "ONLINE" : "OFFLINE"}
+                </Badge>
+                <Badge variant={wsConnected ? "accent" : "warning"}>
+                  WS {wsConnected ? "LIVE" : "RETRY"}
+                </Badge>
+              </>
+            )}
           </div>
         </header>
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { wsUrl } from "@/services/api";
+import { isBackendConfigured, wsUrl } from "@/services/api";
 
 export function useWebSocket<T>(path: string | null, onMessage?: (data: T) => void) {
   const [connected, setConnected] = useState(false);
@@ -8,7 +8,10 @@ export function useWebSocket<T>(path: string | null, onMessage?: (data: T) => vo
   cbRef.current = onMessage;
 
   useEffect(() => {
-    if (!path) {
+    const isLocal =
+      typeof window !== "undefined" &&
+      (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+    if (!path || (!isBackendConfigured && !isLocal)) {
       setConnected(false);
       return;
     }
