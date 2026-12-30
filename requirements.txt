@@ -1,0 +1,23 @@
+# Core ML & Computer Vision
+# Note: install torch/torchvision with CUDA wheel index when an NVIDIA GPU is present, e.g.:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+torch>=2.5.0
+torchvision>=0.20.0
+ultralytics>=8.3.0
+opencv-python-headless>=4.10.0
+numpy>=1.26.0,<2.3.0
+pandas>=2.2.0
+scipy>=1.13.0
+supervision>=0.25.0
+pyyaml>=6.0.2
+
+# Backend API, validation & persistence
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.9.0
+pydantic-settings>=2.6.0
+sqlalchemy>=2.0.36
+alembic>=1.14.0
+psycopg[binary]>=3.2.0
+python-multipart>=0.0.12
+reportlab>=4.2.0

@@ -1,0 +1,47 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Local caches (kept on D: to protect C: space)
+.cache/
+
+# Environment & secrets
+.env
+.env.local
+*.local
+
+# ML weights & raw datasets
+models/weights/*.pt
+models/weights/*.onnx
+models/weights/*.engine
+datasets/raw/
+datasets/eval/
+
+# Runtime storage & DB
+storage/
+*.db
+*.db-shm
+*.db-wal
+reports/generated/
+reports/*.pdf
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vercel/
+frontend/.env.local
+frontend/playwright-report/
+frontend/test-results/
+# Note: push .github/workflows manually after: gh auth refresh -s workflow
+.github/workflows/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

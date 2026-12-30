@@ -1,0 +1,59 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-visiontrack}
+      POSTGRES_USER: ${POSTGRES_USER:-visiontrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-visiontrack} -d ${POSTGRES_DB:-visiontrack}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-visiontrack}:${POSTGRES_PASSWORD:-change_me_in_env}@db:5432/${POSTGRES_DB:-visiontrack}
+      MODEL_WEIGHTS: ${MODEL_WEIGHTS:-models/weights/yolo11n.pt}
+      CONFIDENCE_THRESHOLD: ${CONFIDENCE_THRESHOLD:-0.35}
+      IMAGE_SIZE: ${IMAGE_SIZE:-640}
+      FRAME_SKIP: ${FRAME_SKIP:-1}
+      DEFAULT_TRACKER: ${DEFAULT_TRACKER:-bytetrack}
+      DEVICE: ${DEVICE:-auto}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-250}
+      VIDEO_RETENTION_DAYS: ${VIDEO_RETENTION_DAYS:-7}
+      PRIVACY_BLUR_FACES: ${PRIVACY_BLUR_FACES:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+    volumes:
+      - storage_data:/app/storage
+      - model_weights:/app/models/weights
+      - reports_data:/app/reports/generated
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  pgdata:
+  storage_data:
+  model_weights:
+  reports_data:
